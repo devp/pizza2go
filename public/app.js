@@ -3,11 +3,12 @@
 // bottom with no indirection.
 
 import { syncAppHeight } from "./lib/viewport.js";
-import { theme, font, tab, shortcutsPref, downloadPref, fileTab, paneTab, iosWarned, units, results } from "./state.js";
+import { theme, font, tab, highlightPref, shortcutsPref, downloadPref, fileTab, paneTab, iosWarned, units, results } from "./state.js";
 import * as toolchain from "./lib/toolchain.js";
 import { GoWorker } from "./lib/go.js";
 import { nameProblem, template, filesOf, hashOf, statusOf } from "./lib/units.js";
 import { lineColAt, offsetAt, newline, dedent } from "./lib/editor.js";
+import { tokenLines } from "./lib/highlight.js";
 import { Tabs } from "./components/tabs.js";
 import { UnitList } from "./components/unit-list.js";
 import { DownloadCard } from "./components/download-card.js";
@@ -143,6 +144,7 @@ const showFile = () => {
       const at = Math.min(editor.selectionStart, src.length);
       editor.value = src;
       editor.setSelectionRange(at, at);
+      paintHighlight();
     }
     return;
   }
@@ -151,11 +153,14 @@ const showFile = () => {
   editor.value = src;
   const at = caretMemory.get(key) ?? 0;
   editor.setSelectionRange(at, at);
+  problemLines = new Set(); // the other file's; the check below repaints them
+  paintHighlight();
   showCaret();
   scheduleCheck(0);
 };
 
 const save = () => {
+  paintHighlight();
   const u = openUnit();
   const item = u && fileItem(u, currentKind());
   if (!u || !item || item.src === editor.value) return;
@@ -170,6 +175,49 @@ function showCaret() {
 editor.addEventListener("input", () => {
   save();
   scheduleCheck(CHECK_DELAY_MS);
+});
+
+// ---- code colours ---------------------------------------------------------
+// Off: the textarea alone, as before. On: the textarea's text goes see-through
+// over #editor-hl, a highlighted copy repainted on every change and scrolled
+// with it. Lines with problems from the latest check get a tint.
+
+const editorBox = byId("editor-box");
+const editorHl = byId("editor-hl");
+/** @type {Set<number>} 1-based lines of the shown file with problems */
+let problemLines = new Set();
+
+function paintHighlight() {
+  if (highlightPref.get() !== "on") return;
+  const lines = document.createElement("div");
+  lines.className = "hl-lines";
+  tokenLines(editor.value).forEach((tokens, i) => {
+    const line = document.createElement("div");
+    line.className = problemLines.has(i + 1) ? "hl-line problem" : "hl-line";
+    for (const t of tokens) {
+      if (t.type === "plain") line.append(t.text);
+      else {
+        const span = document.createElement("span");
+        span.className = "t-" + t.type;
+        span.textContent = t.text;
+        line.append(span);
+      }
+    }
+    lines.append(line);
+  });
+  editorHl.replaceChildren(lines);
+  syncHighlightScroll();
+}
+function syncHighlightScroll() {
+  editorHl.scrollTop = editor.scrollTop;
+  editorHl.scrollLeft = editor.scrollLeft;
+}
+editor.addEventListener("scroll", syncHighlightScroll);
+highlightPref.subscribe((v) => {
+  editorBox.classList.toggle("hl", v === "on");
+  syncChecked("[data-set-highlight]", "data-set-highlight", v);
+  if (v === "on") paintHighlight();
+  else editorHl.replaceChildren();
 });
 for (const ev of ["keyup", "click", "select", "focus"]) editor.addEventListener(ev, showCaret);
 
@@ -332,6 +380,9 @@ const problemsEl = byId("problems");
 /** @param {Unit} u @param {CheckResult} r @param {boolean} gofmt */
 function paintProblems(u, r, gofmt) {
   const n = r.diagnostics.length;
+  const shown = fileName(u, currentKind());
+  problemLines = new Set(r.diagnostics.filter((d) => d.file === shown).map((d) => d.line));
+  paintHighlight();
   byId("pane-problems").textContent = n ? `Problems (${n})` : "Problems";
   byId("pane-problems").classList.toggle("has-problems", n > 0);
   /** @param {string} tag @param {string} cls @param {string} text */
@@ -389,6 +440,7 @@ async function formatNow() {
     if (kind === currentKind()) {
       const { line } = lineColAt(editor.value, editor.selectionStart);
       editor.value = formatted;
+      paintHighlight();
       const at = offsetAt(formatted, line, 1) + (formatted.slice(offsetAt(formatted, line, 1)).match(/^\t*/)?.[0].length ?? 0);
       editor.setSelectionRange(at, at);
     }
@@ -674,6 +726,8 @@ document.addEventListener("click", (e) => {
   if (t) theme.set(t.getAttribute("data-set-theme") ?? "dusk");
   const f = el.closest("[data-set-font]");
   if (f) font.set(f.getAttribute("data-set-font") ?? "mono");
+  const h = el.closest("[data-set-highlight]");
+  if (h) highlightPref.set(h.getAttribute("data-set-highlight") ?? "off");
   if (el.closest("[data-close]")) el.closest("dialog")?.close();
 });
 

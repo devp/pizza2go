@@ -15,6 +15,10 @@
   --k-bracket: #6cb6f5;
   --k-brace: #c79bf0;
   --k-op: #7dd3a8;
+  /* code colours; comments use --fg-dim */
+  --syn-keyword: #c3a6e0;
+  --syn-type: #8cb8d8;
+  --syn-string: #d4b98c;
 }
 
 :root[data-theme="paper"] {
@@ -30,6 +34,9 @@
   --k-bracket: #1d6fb8;
   --k-brace: #7e3fb0;
   --k-op: #2f7d55;
+  --syn-keyword: #7a3f9e;
+  --syn-type: #2a6491;
+  --syn-string: #8a5a1c;
 }
 
 :root[data-theme="phosphor"] {
@@ -45,6 +52,9 @@
   --k-bracket: #4ad8ff;
   --k-brace: #ff7ad9;
   --k-op: #39ff6a;
+  --syn-keyword: #d2ffc0;
+  --syn-type: #6fe0c8;
+  --syn-string: #e0d878;
 }
 
 :root {

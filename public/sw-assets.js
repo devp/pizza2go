@@ -20,6 +20,7 @@ const ASSETS = [
   "lib/testmain.js",
   "lib/units.js",
   "lib/editor.js",
+  "lib/highlight.js",
   "components/tabs.js",
   "components/unit-list.js",
   "components/download-card.js",

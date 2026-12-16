@@ -14,6 +14,8 @@ export const font = persistedValue(NS + ":font", "mono");
 export const tab = persistedValue(NS + ":tab", "units");
 /** Comma-separated; blank means the defaults (DEFAULT_SHORTCUTS in app.js). */
 export const shortcutsPref = persistedValue(NS + ":shortcuts", "");
+/** Syntax colours in the editor: "on" or "off". */
+export const highlightPref = persistedValue(NS + ":highlight", "off");
 /** "ask" until you pick Wait for Wi-Fi on the download card. */
 export const downloadPref = persistedValue(NS + ":download", "ask");
 /** Which file of the open unit is in the editor: "go" or "test". */
