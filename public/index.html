@@ -65,7 +65,12 @@
       <button type="button" id="unit-menu-btn" class="icon-btn" aria-label="Unit actions" aria-haspopup="dialog">⋮</button>
     </div>
     <p class="hint no-unit" id="no-unit">No unit open. Start one in the units tab.</p>
-    <textarea id="editor" class="editor" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" wrap="off" aria-label="Go source"></textarea>
+    <!-- The textarea is the editor. With colours on, it goes see-through over
+         #editor-hl, a highlighted copy kept in sync (app.js, lib/highlight.js). -->
+    <div class="editor-box" id="editor-box">
+      <pre class="editor-hl" id="editor-hl" aria-hidden="true"></pre>
+      <textarea id="editor" class="editor" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" wrap="off" aria-label="Go source"></textarea>
+    </div>
     <div class="pane" id="pane">
       <div class="pane-tabs" role="tablist">
         <button type="button" role="tab" data-pane="problems" id="pane-problems">Problems</button>
@@ -164,6 +169,15 @@
       <button type="button" class="swatch" role="radio" data-set-font="mono" aria-checked="true">mono</button>
       <button type="button" class="swatch" role="radio" data-set-font="sans" aria-checked="false">sans</button>
     </div>
+  </section>
+
+  <section>
+    <h3>Code colours</h3>
+    <div class="swatches" role="radiogroup" aria-label="Code colours">
+      <button type="button" class="swatch" role="radio" data-set-highlight="off" aria-checked="true">plain</button>
+      <button type="button" class="swatch" role="radio" data-set-highlight="on" aria-checked="false">coloured</button>
+    </div>
+    <p class="hint">Coloured also marks lines with problems.</p>
   </section>
 
   <section>

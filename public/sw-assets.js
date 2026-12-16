@@ -23,6 +23,7 @@ const ASSETS = [
   "lib/reconcile.js",
   "lib/remote-sync.js",
   "lib/checkpoints.js",
+  "lib/highlight.js",
   "lib/snippets.js",
   "components/tabs.js",
   "components/unit-list.js",
