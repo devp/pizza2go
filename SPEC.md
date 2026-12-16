@@ -6,7 +6,7 @@ An offline PWA for writing small Go packages on an Android phone (with a Clicks 
 
 - **Real Go toolchain in the browser.** `cmd/compile` + `cmd/link` built for `GOOS=wasip1`, running in Web Workers against an in-memory filesystem. Rejected: TinyGo (it compiles *to* wasm and can't run *in* it, because of LLVM), Yaegi and GopherJS (each teaches a dialect of Go).
 - **Unit = one real package.** `package <name>`, `<name>.go` + `<name>_test.go`, stdlib only. A unit is done when its tests pass, `go vet` is clean, and the code is gofmt'd.
-- **Writing is mechanical on purpose.** gofmt on save, live type errors, keybindings, a key row for the symbols the phone keyboard buries. No autocomplete and no built-in snippets (the ⋯ shortcuts are ones you add yourself).
+- **Writing is mechanical on purpose.** gofmt on save, live type errors, keybindings, a key row for the symbols the phone keyboard buries. No autocomplete. Built-in snippets (idiomatic Go boilerplate under ⋯) are opt in, off by default; this reverses an earlier "no built-in snippets" rule, since boilerplate is easier to build on than to retype.
 - **Hosting:** `https://pizza2go.dzza.workers.dev`, Cloudflare Workers static assets, deployed from `public/` by `.github/workflows/deploy.yml` on push to main (same setup as psychic-meme; PRs get a `--dry-run`). It gets its own origin so its large caches and possible eviction can't take down the other pizza apps' data.
 - **Stdlib only.** There's no `go` command in the browser, so no module resolution.
 
@@ -55,7 +55,7 @@ One worker, `go-worker.js`, holds the toolchain in memory (read from the toolcha
 
 A plain `<textarea>` showing one file at a time (`<name>.go` / `<name>_test.go`), with the caret position (line:col, in Go's byte columns) and:
 
-- **Key row:** `( ) { } [ ] := ⇥ ⋯`; ⋯ pops up shortcuts (defaults: `err != nil`, `!=`, `==`, `&&`, `||`, `<-`, `""`, `` ` ``), replaced by your own comma-separated list in Options.
+- **Key row:** `( ) { } [ ] := ⇥ ⋯`; ⋯ pops up a sheet by category (`lib/snippets.js`): Symbols (`err != nil`, `!=`, `==`, `&&`, `||`, `<-`, `""`, `` ` ``), always; Tests, Errors, Funcs & types, Control, Concurrency, if turned on in Options; then Custom, your own list, one per line. Multi-line snippets follow the current line's indentation; the caret lands at one spot, with no tab-stops.
 - **Keys:** Enter keeps the indentation (one deeper after `{ ( [`, and splits `{|}`); Tab / Shift+Tab indent and outdent; Ctrl/Alt+Enter runs tests; Ctrl+S or Alt+F gofmts; Alt+1 / Alt+2 switch file.
 - **Problems / Output pane** under the editor; tapping a problem jumps to it.
 - CodeMirror 6 (with a lint gutter) is the fallback if this proves too thin.
@@ -133,7 +133,7 @@ The fallback of shipping the checker only is not needed: compile+link is fast en
 
 ## Resolved
 
-- **Editor:** the pizza-repl textarea + key row (`{ } ( ) [ ]`, `:=`, `err != nil`, Tab; ⋯ pops up your own shortcuts from Options), with checker diagnostics as a tappable list under the editor (tap jumps to the line). CodeMirror 6 only if this feels too thin in use.
+- **Editor:** the pizza-repl textarea + key row (`{ } ( ) [ ]`, `:=`, `err != nil`, Tab; ⋯ pops up shortcuts by category, built-in sets opt in, plus your own from Options), with checker diagnostics as a tappable list under the editor (tap jumps to the line). CodeMirror 6 only if this feels too thin in use.
 - **Unit storage:** the starter's `lib/store.js` (localStorage). Units are a few KB each. The toolchain stays in Cache Storage.
 - **Go version:** the newest stable release, pinned in `toolchain/go-version` (now 1.27.2), which CI's `setup-go` reads. Bump it deliberately; the manifest records it.
 
