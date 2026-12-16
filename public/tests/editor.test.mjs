@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineColAt, offsetAt, newline, dedent } from "../lib/editor.js";
+import { lineColAt, offsetAt, newline, dedent, indentAt } from "../lib/editor.js";
 
 test("lineColAt/offsetAt round-trip, with Go's byte columns", () => {
   const text = "package x\n\nvar s = \"héllo\" // x\n";
@@ -37,4 +37,11 @@ test("newline doesn't split mismatched pairs", () => {
 test("dedent removes one tab", () => {
   assert.deepEqual(dedent("a\n\t\tb", 4), { text: "a\n\tb", removed: 1, lineStart: 2 });
   assert.equal(dedent("a\nb", 3).removed, 0);
+});
+
+test("indentAt is the line's leading whitespace up to the offset", () => {
+  const t = "func f() {\n\t\tx := 1";
+  assert.equal(indentAt(t, t.length), "\t\t");
+  assert.equal(indentAt(t, t.indexOf("\t") + 1), "\t");
+  assert.equal(indentAt(t, 4), "");
 });
