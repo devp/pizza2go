@@ -135,6 +135,14 @@
     <button type="button" class="command-item" id="copy-btn">Copy both files</button>
     <button type="button" class="command-item danger" id="delete-btn">Delete this unit</button>
   </div>
+  <section>
+    <h3>Checkpoints</h3>
+    <p class="hint" id="checkpoint-hint"></p>
+    <div class="command-list">
+      <button type="button" class="command-item" id="checkpoint-btn">Save a checkpoint</button>
+    </div>
+    <div class="command-list" id="checkpoint-list"></div>
+  </section>
   <button type="button" class="primary" data-close>Close</button>
 </dialog>
 
@@ -170,6 +178,12 @@
       Ctrl or Alt + Enter: run tests. Ctrl+S or Alt+F: gofmt. Alt+1 / Alt+2: switch file.
       Tab indents, Shift+Tab outdents, Enter keeps the indentation.
     </p>
+  </section>
+
+  <section>
+    <h3>Sync</h3>
+    <p class="hint">Keep units, results, theme, font and shortcuts the same on every device, through your own <a href="https://remotestorage.io" target="_blank" rel="noopener">remoteStorage</a> account.</p>
+    <div id="rs-widget"></div>
   </section>
 
   <section>

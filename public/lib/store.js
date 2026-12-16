@@ -198,6 +198,19 @@ export function recordStore(key) {
       return rec ? detach(rec) : api.create("");
     },
 
+    /**
+     * Insert or replace a whole record as given, keeping its id and
+     * updatedAt (for sync: a pulled record must come back unchanged).
+     * @param {StoredRecord} rec
+     */
+    putRecord(rec) {
+      const copy = detach(rec);
+      const i = records.findIndex((r) => r.id === rec.id);
+      if (i >= 0) records[i] = copy;
+      else records.push(copy);
+      flush();
+    },
+
     /** @param {string} id */
     setActive(id) {
       if (!find(id) || id === activeId) return;

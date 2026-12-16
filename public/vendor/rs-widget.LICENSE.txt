@@ -1,0 +1,2 @@
+remotestorage-widget@1.8.1: MIT, per its package.json (no LICENSE file in the package or repo).
+https://github.com/remotestorage/remotestorage-widget
