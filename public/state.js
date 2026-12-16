@@ -5,6 +5,7 @@
 // properties instead and know nothing about any of this.
 
 import { persistedValue, recordStore } from "./lib/store.js";
+import { migrateShortcuts } from "./lib/snippets.js";
 
 // localStorage key prefix, from <meta name="app-ns"> in index.html.
 export const NS = document.querySelector('meta[name="app-ns"]')?.getAttribute("content") ?? "app";
@@ -12,8 +13,13 @@ export const NS = document.querySelector('meta[name="app-ns"]')?.getAttribute("c
 export const theme = persistedValue(NS + ":theme", "dusk");
 export const font = persistedValue(NS + ":font", "mono");
 export const tab = persistedValue(NS + ":tab", "units");
-/** Comma-separated; blank means the defaults (DEFAULT_SHORTCUTS in app.js). */
-export const shortcutsPref = persistedValue(NS + ":shortcuts", "");
+/**
+ * Your own ⋯ snippets, one per line (lib/snippets.js). Starts from the old
+ * comma-separated ":shortcuts" pref, if there was one.
+ */
+export const customSnippets = persistedValue(NS + ":snippets", migrateShortcuts(persistedValue(NS + ":shortcuts", "").get()));
+/** "on" shows the built-in snippet sets under ⋯ (Tests, Errors, ...); off by default. */
+export const snippetSets = persistedValue(NS + ":snippet-sets", "");
 /** "ask" until you pick Wait for Wi-Fi on the download card. */
 export const downloadPref = persistedValue(NS + ":download", "ask");
 /** Which file of the open unit is in the editor: "go" or "test". */
@@ -48,5 +54,5 @@ export const syncable = {
       sameAs: (/** @type {any} */ a, /** @type {any} */ b) => a.name === b.name,
     },
   },
-  values: { theme: { store: theme }, font: { store: font }, shortcuts: { store: shortcutsPref }, results: { store: results } },
+  values: { theme: { store: theme }, font: { store: font }, snippets: { store: customSnippets }, snippetSets: { store: snippetSets }, results: { store: results } },
 };

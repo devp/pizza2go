@@ -3,13 +3,14 @@
 // bottom with no indirection.
 
 import { syncAppHeight } from "./lib/viewport.js";
-import { NS, theme, font, tab, shortcutsPref, downloadPref, fileTab, paneTab, iosWarned, units, results, syncable } from "./state.js";
+import { NS, theme, font, tab, customSnippets, snippetSets, downloadPref, fileTab, paneTab, iosWarned, units, results, syncable } from "./state.js";
 import { remoteSync, wasConnected } from "./lib/remote-sync.js";
 import * as checkpoints from "./lib/checkpoints.js";
 import * as toolchain from "./lib/toolchain.js";
 import { GoWorker } from "./lib/go.js";
 import { nameProblem, template, filesOf, hashOf, statusOf } from "./lib/units.js";
-import { lineColAt, offsetAt, newline, dedent } from "./lib/editor.js";
+import { lineColAt, offsetAt, newline, dedent, indentAt } from "./lib/editor.js";
+import { categories, expand } from "./lib/snippets.js";
 import { Tabs } from "./components/tabs.js";
 import { UnitList } from "./components/unit-list.js";
 import { DownloadCard } from "./components/download-card.js";
@@ -25,8 +26,6 @@ customElements.define("update-toast", UpdateToast);
 /** @template {HTMLElement} T @param {string} id @returns {T} */
 const byId = (id) => /** @type {T} */ (document.getElementById(id));
 
-/** Tokens the phone keyboard buries. Not snippets: you add those yourself, in Options. */
-const DEFAULT_SHORTCUTS = ["err != nil", "!=", "==", "&&", "||", "<-", '""', "`"];
 /** A run still going after this is stopped (infinite loop, deadlock). ?runlimit=ms overrides, for tests. */
 const RUN_LIMIT_MS = Number(new URLSearchParams(location.search).get("runlimit")) || 30_000;
 /** Pause after typing before the checker looks. */
@@ -231,28 +230,44 @@ byId("key-row").addEventListener("click", (e) => {
 });
 for (const id of ["fmt-btn", "run-btn"]) byId(id).addEventListener("pointerdown", (e) => e.preventDefault());
 
+// The ⋯ sheet: Symbols, the built-in sets if on in Options, then your own
+// (lib/snippets.js). Multi-line snippets follow the current line's indentation.
 const shortcutsDialog = /** @type {HTMLDialogElement} */ (byId("shortcuts-dialog"));
 const shortcutsList = byId("shortcuts-list");
-const shortcutsField = /** @type {HTMLInputElement} */ (byId("shortcuts-field"));
-shortcutsField.placeholder = DEFAULT_SHORTCUTS.join(", ");
-shortcutsField.addEventListener("input", () => shortcutsPref.set(shortcutsField.value));
-shortcutsPref.subscribe((v) => {
+const shortcutsField = /** @type {HTMLTextAreaElement} */ (byId("shortcuts-field"));
+const snippetSetsField = /** @type {HTMLInputElement} */ (byId("snippet-sets-field"));
+shortcutsField.addEventListener("input", () => customSnippets.set(shortcutsField.value));
+snippetSetsField.addEventListener("change", () => snippetSets.set(snippetSetsField.checked ? "on" : ""));
+function paintShortcuts() {
+  const v = customSnippets.get();
   if (shortcutsField.value !== v) shortcutsField.value = v;
-  const custom = v.split(",").map((c) => c.trim()).filter(Boolean);
+  snippetSetsField.checked = snippetSets.get() === "on";
   shortcutsList.replaceChildren(
-    ...(custom.length ? custom : DEFAULT_SHORTCUTS).map((text) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "command-item";
-      b.textContent = text;
-      b.addEventListener("click", () => {
-        shortcutsDialog.close();
-        insert(text);
-      });
-      return b;
+    ...categories(snippetSetsField.checked, v).flatMap((cat) => {
+      const h = document.createElement("h3");
+      h.textContent = cat.name;
+      const list = document.createElement("div");
+      list.className = "command-list";
+      list.append(
+        ...cat.snippets.map((sn) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "command-item";
+          b.textContent = sn.label;
+          b.addEventListener("click", () => {
+            shortcutsDialog.close();
+            const x = expand(sn.text, indentAt(editor.value, editor.selectionStart));
+            insert(x.insert, x.caret);
+          });
+          return b;
+        })
+      );
+      return [h, list];
     })
   );
-});
+}
+customSnippets.subscribe(paintShortcuts);
+snippetSets.subscribe(paintShortcuts);
 byId("shortcuts-btn").addEventListener("click", () => shortcutsDialog.showModal());
 
 // ---- the Go worker --------------------------------------------------------

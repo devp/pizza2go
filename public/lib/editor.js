@@ -42,6 +42,16 @@ export function offsetAt(text, line, col) {
 }
 
 /**
+ * Leading whitespace of the line holding offset, up to the offset.
+ * @param {string} text
+ * @param {number} at
+ */
+export function indentAt(text, at) {
+  const lineStart = text.lastIndexOf("\n", at - 1) + 1;
+  return /** @type {string} */ (text.slice(lineStart, at).match(/^[\t ]*/)?.[0]);
+}
+
+/**
  * What Enter inserts: a newline plus the current line's indentation, one tab
  * deeper after an opening bracket. Between a pair like {|} the closer goes on
  * its own line. Returns the text and where the caret lands within it.
@@ -51,7 +61,7 @@ export function offsetAt(text, line, col) {
  */
 export function newline(text, at, end = at) {
   const lineStart = text.lastIndexOf("\n", at - 1) + 1;
-  const indent = /** @type {string} */ (text.slice(lineStart, at).match(/^[\t ]*/)?.[0]);
+  const indent = indentAt(text, at);
   const before = text.slice(lineStart, at).trimEnd();
   const opener = /[{(\[]$/.test(before);
   const next = text.slice(end).match(/^[\t ]*(.)/)?.[1];
