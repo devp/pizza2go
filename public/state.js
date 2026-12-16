@@ -20,6 +20,8 @@ export const tab = persistedValue(NS + ":tab", "units");
 export const customSnippets = persistedValue(NS + ":snippets", migrateShortcuts(persistedValue(NS + ":shortcuts", "").get()));
 /** "on" shows the built-in snippet sets under ⋯ (Tests, Errors, ...); off by default. */
 export const snippetSets = persistedValue(NS + ":snippet-sets", "");
+/** Syntax colours in the editor: "on" or "off". */
+export const highlightPref = persistedValue(NS + ":highlight", "off");
 /** "ask" until you pick Wait for Wi-Fi on the download card. */
 export const downloadPref = persistedValue(NS + ":download", "ask");
 /** Which file of the open unit is in the editor: "go" or "test". */
