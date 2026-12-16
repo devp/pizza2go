@@ -129,7 +129,7 @@
 
 <dialog id="shortcuts-dialog" class="settings">
   <h2>Shortcuts</h2>
-  <div class="command-list" id="shortcuts-list"></div>
+  <div id="shortcuts-list"></div>
   <button type="button" class="primary" data-close>Close</button>
 </dialog>
 
@@ -174,8 +174,9 @@
 
   <section>
     <h3>Shortcuts (⋯ key)</h3>
-    <input id="shortcuts-field" class="text-field" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Shortcuts, comma-separated">
-    <p class="hint">Comma-separated text to paste at the caret. Leave blank for the defaults.</p>
+    <label class="check-row"><input id="snippet-sets-field" type="checkbox"> Built-in snippets: tests, errors, funcs &amp; types, control, concurrency</label>
+    <textarea id="shortcuts-field" class="text-field" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Custom shortcuts, one per line"></textarea>
+    <p class="hint">Custom: one per line, pasted at the caret. Symbols are always there.</p>
   </section>
 
   <section>

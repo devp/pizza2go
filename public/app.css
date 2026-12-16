@@ -196,6 +196,8 @@ unit-list { display: flex; flex-direction: column; gap: 8px; }
   text-align: left;
 }
 .command-item.danger { color: var(--error); }
+textarea.text-field { resize: vertical; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; }
 .about p { margin: 0 0 8px; font-size: 13px; color: var(--fg-dim); }
 .about a { color: var(--accent); }
 
