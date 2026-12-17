@@ -3,7 +3,9 @@
 // bottom with no indirection.
 
 import { syncAppHeight } from "./lib/viewport.js";
-import { theme, font, tab, highlightPref, customSnippets, snippetSets, downloadPref, fileTab, paneTab, iosWarned, units, results } from "./state.js";
+import { NS, theme, font, tab, highlightPref, customSnippets, snippetSets, downloadPref, fileTab, paneTab, iosWarned, units, results, syncable } from "./state.js";
+import { remoteSync, wasConnected } from "./lib/remote-sync.js";
+import * as checkpoints from "./lib/checkpoints.js";
 import * as toolchain from "./lib/toolchain.js";
 import { GoWorker } from "./lib/go.js";
 import { nameProblem, template, filesOf, hashOf, statusOf } from "./lib/units.js";
@@ -566,6 +568,7 @@ byId("unit-menu-btn").addEventListener("click", () => {
   byId("unit-dialog-title").textContent = `package ${u.name}`;
   byId("share-btn").hidden = !navigator.canShare?.({ files: [new File([""], "x.go", { type: "text/plain" })] });
   unitDialog.showModal();
+  void paintCheckpoints();
 });
 
 byId("share-btn").addEventListener("click", async () => {
@@ -628,6 +631,89 @@ function copyText(text, btn) {
   } catch {}
   ta.remove();
   flash(ok);
+}
+
+// ---- sync and checkpoints ------------------------------------------------------
+// remoteStorage.js loads only once you've connected, or when Options opens
+// (where its connect widget lives).
+
+/** @type {any} remoteStorage.js's RemoteStorage, once loaded */
+let rs = null;
+/** @type {any} its client for /<NS>/, for checkpoints */
+let rsClient = null;
+let syncStarted = false;
+function startSync() {
+  if (syncStarted) return;
+  syncStarted = true;
+  remoteSync({ module: NS, ns: NS, widgetIn: "rs-widget", ...syncable }).then(
+    (r) => {
+      rs = r.rs;
+      rsClient = rs.scope(`/${NS}/`);
+      rsClient.declareType("checkpoint", { type: "object" });
+    },
+    (e) => {
+      syncStarted = false;
+      console.warn("remoteStorage didn't load:", e);
+    }
+  );
+}
+if (wasConnected(NS)) startSync();
+
+const checkpointList = byId("checkpoint-list");
+const checkpointHint = byId("checkpoint-hint");
+const checkpointBtn = /** @type {HTMLButtonElement} */ (byId("checkpoint-btn"));
+
+/** The open unit's checkpoints, newest first, from remoteStorage.js's cache. @param {Unit} u */
+const listCheckpoints = async (u) => checkpoints.fromListing(await rsClient.getAll(checkpoints.folderOf(u.name), false));
+
+async function paintCheckpoints() {
+  const u = openUnit();
+  const on = Boolean(rs?.connected && rsClient);
+  checkpointBtn.disabled = !on || !u;
+  checkpointHint.textContent = on
+    ? "Snapshots of both files in your remoteStorage. Saving one never changes an earlier one."
+    : "Connect remoteStorage under Options to save checkpoints.";
+  if (!on || !u) return void checkpointList.replaceChildren();
+  const list = await listCheckpoints(u);
+  checkpointList.replaceChildren(
+    ...list.map((cp) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "command-item";
+      b.textContent = `Restore ${new Date(cp.at).toLocaleString()} (${cp.status})`;
+      b.addEventListener("click", () => restoreCheckpoint(cp));
+      return b;
+    })
+  );
+}
+
+checkpointBtn.addEventListener("click", async () => {
+  const u = openUnit();
+  if (!u || !rsClient) return;
+  checkpointBtn.disabled = true;
+  try {
+    const cp = checkpoints.makeCheckpoint(u.name, srcOf(u), allResults()[u.id], Date.now(), await listCheckpoints(u));
+    await rsClient.storeObject("checkpoint", checkpoints.folderOf(u.name) + checkpoints.keyOf(cp.at), cp);
+    rs.startSync?.();
+  } catch (e) {
+    checkpointHint.textContent = `Couldn't save the checkpoint: ${e instanceof Error ? e.message : e}`;
+    return;
+  }
+  await paintCheckpoints();
+});
+
+/** @param {import("./lib/checkpoints.js").Checkpoint} cp */
+function restoreCheckpoint(cp) {
+  const u = openUnit();
+  const src = checkpoints.srcOf(cp);
+  if (!u || !src || u.name !== cp.name) return;
+  if (!confirm(`Replace both files of ${u.name} with the checkpoint from ${new Date(cp.at).toLocaleString()}? Save a checkpoint first to keep what's there now.`)) return;
+  for (const kind of /** @type {const} */ (["go", "test"])) {
+    const item = fileItem(u, kind);
+    if (item && item.src !== src[kind]) units.updateItem(u.id, item.id, { src: src[kind] });
+  }
+  unitDialog.close();
+  scheduleCheck(0);
 }
 
 // ---- docs -----------------------------------------------------------------
@@ -747,7 +833,10 @@ document.addEventListener("click", (e) => {
 });
 
 const settings = /** @type {HTMLDialogElement} */ (byId("settings-dialog"));
-byId("settings-btn").addEventListener("click", () => settings.showModal());
+byId("settings-btn").addEventListener("click", () => {
+  startSync();
+  settings.showModal();
+});
 
 // Share: the QR page (misc/qr/) encodes whatever ?q= holds.
 const shareLink = /** @type {HTMLAnchorElement | null} */ (document.getElementById("share-link"));

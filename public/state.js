@@ -8,7 +8,7 @@ import { persistedValue, recordStore } from "./lib/store.js";
 import { migrateShortcuts } from "./lib/snippets.js";
 
 // localStorage key prefix, from <meta name="app-ns"> in index.html.
-const NS = document.querySelector('meta[name="app-ns"]')?.getAttribute("content") ?? "app";
+export const NS = document.querySelector('meta[name="app-ns"]')?.getAttribute("content") ?? "app";
 
 export const theme = persistedValue(NS + ":theme", "dusk");
 export const font = persistedValue(NS + ":font", "mono");
@@ -39,3 +39,22 @@ export const units = recordStore(NS + ":units");
 
 /** Check and run results per unit id (see lib/units.js Results), as JSON. */
 export const results = persistedValue(NS + ":results", "{}");
+
+/**
+ * What remoteStorage sync carries (lib/remote-sync.js). Units go per unit,
+ * newest updatedAt winning when both devices changed one; a unit that's the
+ * same package on two devices (made before connecting) keeps the newer.
+ * Per-device state (open tab, file, pane, download choice) stays here.
+ */
+export const syncable = {
+  collections: {
+    units: {
+      list: () => units.getAll(),
+      put: (/** @type {any} */ u) => units.putRecord(u),
+      remove: (/** @type {string} */ id) => units.remove(id),
+      subscribe: (/** @type {() => void} */ fn) => units.subscribe(fn),
+      sameAs: (/** @type {any} */ a, /** @type {any} */ b) => a.name === b.name,
+    },
+  },
+  values: { theme: { store: theme }, font: { store: font }, highlight: { store: highlightPref }, snippets: { store: customSnippets }, snippetSets: { store: snippetSets }, results: { store: results } },
+};

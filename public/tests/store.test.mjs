@@ -76,3 +76,17 @@ test("recordStore: persists across instances and notifies subscribers", () => {
   assert.equal(again.getActiveId(), rec.id);
   assert.equal(again.get(rec.id)?.name, "renamed");
 });
+
+test("recordStore.putRecord: inserts or replaces as given, updatedAt kept", () => {
+  const s = recordStore("t:units");
+  const a = s.create("a");
+  let calls = 0;
+  s.subscribe(() => calls++);
+  s.putRecord({ ...a, name: "a2", updatedAt: 5 });
+  s.putRecord({ id: "rX", name: "x", createdAt: 1, updatedAt: 7, items: [{ id: "i1", kind: "go", src: "package x\n" }] });
+  assert.deepEqual(s.get(a.id), { ...a, name: "a2", updatedAt: 5 });
+  assert.equal(s.get("rX")?.updatedAt, 7);
+  assert.equal(s.get("rX")?.items[0].src, "package x\n");
+  assert.equal(calls, 2);
+  assert.equal(recordStore("t:units").get("rX")?.name, "x", "persisted");
+});
